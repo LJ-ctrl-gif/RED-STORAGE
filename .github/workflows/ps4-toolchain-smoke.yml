@@ -1,0 +1,60 @@
+name: PS4 toolchain smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ps4-toolchain-smoke.yml"
+      - "docs/PS4_BUILD_PLAN.md"
+
+permissions:
+  contents: read
+
+jobs:
+  openorbis-hello-world:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out RED//STORAGE
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang lld llvm make curl
+
+      - name: Download pinned OpenOrbis toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/opt/openorbis"
+          curl --fail --location --retry 3 \
+            "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
+            --output "$RUNNER_TEMP/openorbis-toolchain.tar.gz"
+          echo "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526  $RUNNER_TEMP/openorbis-toolchain.tar.gz" | sha256sum --check
+          tar -tzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" | head -n 5
+          tar -xzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" \
+            --directory "$HOME/.local/opt/openorbis" \
+            --strip-components=2
+          test -f "$HOME/.local/opt/openorbis/samples/hello_world/Makefile"
+          echo "OO_PS4_TOOLCHAIN=$HOME/.local/opt/openorbis" >> "$GITHUB_ENV"
+          echo "$HOME/.local/opt/openorbis/bin/linux" >> "$GITHUB_PATH"
+
+      - name: Build upstream Hello World sample and PKG
+        run: |
+          set -euo pipefail
+          make --directory "$OO_PS4_TOOLCHAIN/samples/hello_world" --jobs=2
+          test -s "$OO_PS4_TOOLCHAIN/samples/hello_world/eboot.bin"
+          test -s "$OO_PS4_TOOLCHAIN/samples/hello_world/IV0000-BREW00083_00-HELLOWORLD000000.pkg"
+          file "$OO_PS4_TOOLCHAIN/samples/hello_world/eboot.bin"
+          file "$OO_PS4_TOOLCHAIN/samples/hello_world/IV0000-BREW00083_00-HELLOWORLD000000.pkg"
+
+      - name: Upload toolchain smoke-test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: openorbis-hello-world-smoke-test
+          path: |
+            ${{ env.OO_PS4_TOOLCHAIN }}/samples/hello_world/eboot.bin
+            ${{ env.OO_PS4_TOOLCHAIN }}/samples/hello_world/IV0000-BREW00083_00-HELLOWORLD000000.pkg
+          if-no-files-found: error
+          retention-days: 7
