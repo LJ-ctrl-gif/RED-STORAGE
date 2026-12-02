@@ -52,6 +52,22 @@ int main() {
                  actual.available_bytes <= actual.total_bytes,
                  "filesystem reader returns consistent values");
 
+    redstorage::StorageInfo sample;
+    sample.valid = true;
+    sample.total_bytes = 1'000'000'000'000ULL;
+    sample.available_bytes = 250'000'000'000ULL;
+    ok &= expect(redstorage::used_bytes(sample) == 750'000'000'000ULL,
+                 "used bytes are calculated correctly");
+    ok &= expect(std::fabs(redstorage::used_percent(sample) - 75.0L) < 0.000001L,
+                 "used percentage is calculated correctly");
+
+    sample.available_bytes = sample.total_bytes;
+    ok &= expect(redstorage::used_percent(sample) == 0.0L,
+                 "empty filesystem reports zero percent used");
+    sample.valid = false;
+    ok &= expect(redstorage::used_percent(sample) == 0.0L,
+                 "invalid filesystem reports safe zero percent");
+
     redstorage::DisplayProfile disabled{};
     error.clear();
     ok &= expect(redstorage::save_profile(disabled, error),
