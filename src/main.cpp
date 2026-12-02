@@ -16,6 +16,31 @@ void print_header() {
     std::cout << "========================================\n";
 }
 
+std::string json_escape(const std::string& value) {
+    std::string out;
+    for (unsigned char ch : value) {
+        switch (ch) {
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\b': out += "\\b"; break;
+            case '\f': out += "\\f"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
+            default:
+                if (ch < 0x20) {
+                    const char hex[] = "0123456789abcdef";
+                    out += "\\u00";
+                    out += hex[(ch >> 4) & 0x0f];
+                    out += hex[ch & 0x0f];
+                } else {
+                    out += static_cast<char>(ch);
+                }
+        }
+    }
+    return out;
+}
+
 void show_actual() {
     const auto info = redstorage::read_storage();
     if (!info.valid) {
@@ -82,9 +107,51 @@ void reset_profile() {
     std::cout << "[OK] Custom profile disabled. Actual filesystem readings are unchanged.\n";
 }
 
+void print_json_report() {
+    const auto info = redstorage::read_storage();
+    std::cout << std::fixed << std::setprecision(6);
+    std::cout << "{\n";
+    std::cout << "  \"source\": \"actual_filesystem\",\n";
+    std::cout << "  \"valid\": " << (info.valid ? "true" : "false") << ",\n";
+    if (info.valid) {
+        std::cout << "  \"mount_point\": \"" << json_escape(info.mount_point) << "\",\n";
+        std::cout << "  \"total_bytes\": " << info.total_bytes << ",\n";
+        std::cout << "  \"available_bytes\": " << info.available_bytes << ",\n";
+        std::cout << "  \"used_bytes\": " << redstorage::used_bytes(info) << ",\n";
+        std::cout << "  \"total_tb\": " << redstorage::bytes_to_tb(info.total_bytes) << ",\n";
+        std::cout << "  \"available_tb\": " << redstorage::bytes_to_tb(info.available_bytes) << ",\n";
+        std::cout << "  \"used_percent\": " << redstorage::used_percent(info) << "\n";
+    } else {
+        std::cout << "  \"error\": \"" << json_escape(info.error) << "\"\n";
+    }
+    std::cout << "}\n";
+}
+
+void print_help(const char* executable) {
+    std::cout << "RED//STORAGE core\n"
+              << "Usage: " << executable << " [--json | --help]\n"
+              << "  --json  Print actual filesystem measurements as JSON and exit.\n"
+              << "  --help  Show this help message.\n";
+}
+
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 1) {
+        const std::string argument = argv[1];
+        if (argument == "--json") {
+            print_json_report();
+            return 0;
+        }
+        if (argument == "--help") {
+            print_help(argv[0]);
+            return 0;
+        }
+        std::cerr << "Unknown option: " << argument << "\n";
+        print_help(argv[0]);
+        return 2;
+    }
+
     while (true) {
         print_header();
         std::cout << "1. Read actual storage\n";
