@@ -2,47 +2,45 @@
 
 ## Selected toolchain
 
-The project will target the OpenOrbis PS4 toolchain rather than inventing an SDK layout. Upstream describes it as a homebrew toolchain that builds without Sony's official SDK.
+The project targets the [OpenOrbis PS4 toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain), an open-source homebrew toolchain that builds without Sony's official SDK.
 
-- Upstream: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain
-- Latest release checked: v0.5.4
-- Release page: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/tag/v0.5.4
-- Asset: `toolchain-llvm-18.tar.gz`
-- Exact asset size: 158,688,666 bytes
-- Published SHA-256 digest: `3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526`
-- Required environment variable: `OO_PS4_TOOLCHAIN`
-- Upstream documents Clang and LLD as compiler/linker dependencies.
+Upstream documents:
+- Clang and LLD as compiler/linker requirements.
+- `OO_PS4_TOOLCHAIN` as the toolchain root environment variable.
+- PS4 sample projects as the reference for project setup.
+- SDL2 through the [OpenOrbis SDL-PS4 port](https://github.com/OpenOrbis/SDL-PS4).
+- ELF/SELF conversion and package-generation tools, including `create-fself`, `create-gp4`, and LibOrbisPkg.
 
-The asset URL and digest above were read from the upstream GitHub release metadata. CI must download that exact asset and verify the digest before using it. Never use an unpinned "latest" download in a reproducible build.
+References:
+- [OpenOrbis toolchain README](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain#readme)
+- [OpenOrbis toolchain releases](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases)
+- [OpenOrbis SDL-PS4](https://github.com/OpenOrbis/SDL-PS4)
+- [Building Homebrew documentation](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/docs/MD/Building%20Homebrew.md)
 
-## Verified upstream sample layout
-
-The upstream `samples/hello_world` directory contains a Makefile, README, application source directory, assets, and `sce_sys` metadata directory. Use this sample as the reference for the first PS4 cross-build. Do not copy an assumed Makefile or package command into this project without checking the pinned release archive itself.
-
-Upstream sample: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/tree/master/samples/hello_world
+Use a pinned release and verify its published digest before CI uses it. Do not use an unpinned `latest` download in a reproducible build. The exact release asset and checksum must be checked against the selected release before the workflow is committed.
 
 ## Build stages
 
 1. Keep the portable C++ storage core independent from PS4-specific UI code.
-2. Add a PS4 platform layer for storage mount discovery and controller input only after those APIs are verified against OpenOrbis headers and samples.
-3. Add a controller-driven black/neon-red interface. The UI must show measured filesystem values and the editable app-only profile in clearly separate panels.
-4. Add a CI job that downloads the pinned OpenOrbis asset, verifies SHA-256, and builds a minimal upstream-style PS4 test application.
-5. Port RED//STORAGE incrementally after the minimal PS4 test application builds. Confirm storage APIs and controller input against the pinned toolchain headers.
-6. Package only after the ELF-to-SELF conversion and package metadata steps have been verified against upstream samples.
+2. Add a PS4 platform layer for storage mount discovery only after the target mount paths and APIs are verified against the selected toolchain and a real PS4.
+3. Build a minimal upstream-style PS4 sample in a Linux x86_64 CI runner.
+4. Add SDL2-based rendering and controller input using the upstream SDL-PS4 port. Keep all UI drawing and input handling behind a platform interface so the portable core remains testable.
+5. Show measured filesystem values and the editable app-only profile in clearly separate panels.
+6. Convert the test ELF to a PS4-compatible executable and package it using the documented upstream tools and required `sce_sys` metadata.
 7. Publish a PKG artifact only when the workflow confirms that the package exists and passes basic structural checks.
 
 ## User-device workflow
 
-Android/Termux remains the editing and GitHub control environment. The PS4-specific cross-compilation should run on a compatible Linux x86_64 CI runner; the phone should not be expected to compile the PS4 toolchain locally.
+The user can review the repository and make changes through GitHub on iPhone. No local terminal or Termux installation is required for reviewing source changes. GitHub Actions should perform compatible builds in CI. A PS4 PKG must not be advertised until the PS4-specific CI job has succeeded and the artifact has been verified.
 
 ## Storage behavior and safety
 
 - Real filesystem measurements are read-only.
 - Editable total/free TB values are app-only profile data.
-- The app must never claim that profile edits change physical capacity or the PS4 Settings storage display.
+- Profile edits must never claim to change physical capacity or the PS4 Settings storage display.
 - Do not scan or delete protected system directories.
-- Any future cleanup feature must be limited to clearly identified user-owned files, show the exact targets and sizes, and require a separate confirmation before deletion.
+- Any future cleanup feature must be limited to clearly identified user-owned files, show exact targets and sizes, and require a separate confirmation before deletion.
 
 ## Current limitation
 
-This document is a build plan, not proof of a PS4 build. The current Linux CI job validates the portable C++ core only. No PS4 ELF, SELF, or PKG is being published yet.
+The current Linux CI job validates the portable C++ core only. No PS4 ELF, SELF, or PKG is being published yet. The filesystem mount candidates in the portable reader are not yet validated for PS4 firmware.
