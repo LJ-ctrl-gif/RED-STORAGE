@@ -13,6 +13,7 @@ This repository is under active development. The current milestone is source cod
 - Read real filesystem capacity and available space from a configured mount point.
 - Display real values in decimal TB (1 TB = 1,000,000,000,000 bytes).
 - Calculate used TB and used-space percentage.
+- Estimate space for a chosen number of same-sized games and estimate how many fit in measured free space.
 - Let the user save a separate editable display profile (custom total/free TB values).
 - Keep profile values separate from measured filesystem values.
 - Validate profile values and persist them locally.
@@ -43,10 +44,11 @@ To get a machine-readable report of the actual filesystem measurement, run `./bu
 
 - `src/storage.*` — read-only filesystem measurements and usage calculations.
 - `src/profile.*` — editable profile persistence and validation.
+- `src/calculator.*` — game-size estimates using decimal GB/TB.
 - `src/main.cpp` — initial interactive terminal frontend.
 - `tests/core_tests.cpp` — portable core tests.
 - `docs/PS4_BUILD_PLAN.md` — PS4 cross-compilation and packaging plan.
 
 ## Safety
 
-The initial version is read-only with respect to game and system storage. It does not delete games, modify protected PS4 files, or falsify system storage information.
+The initial version is read-only with respect to game and system storage. The game calculator is an estimate only; updates, DLC, patches, and temporary installation space can increase real requirements. It does not delete games, modify protected PS4 files, or falsify system storage information.
