@@ -38,13 +38,14 @@ ctest --test-dir build --output-on-failure
 ./build/red-storage
 ```
 
-To get a machine-readable report of the actual filesystem measurement, run `./build/red-storage --json`. The output contains a `source` field set to `actual_filesystem`, byte counts, decimal TB values, and used percentage. It never includes the editable display profile in that report.\n\nThis validates the portable core on Android/Termux. It does **not** create a PS4 PKG.
+You can also run `bash scripts/run-termux.sh` from the repository root to configure, build, test, and launch in one step. To get a machine-readable report of the actual filesystem measurement, run `./build/red-storage --json`. The output contains a `source` field set to `actual_filesystem`, byte counts, decimal TB values, and used percentage. It never includes the editable display profile in that report.\n\nThis validates the portable core on Android/Termux. It does **not** create a PS4 PKG.
 
 ## Project layout
 
 - `src/storage.*` — read-only filesystem measurements and usage calculations.
 - `src/profile.*` — editable profile persistence and validation.
 - `src/calculator.*` — game-size estimates using decimal GB/TB.
+- `scripts/run-termux.sh` — one-command Termux build, test, and launch helper.
 - `src/main.cpp` — initial interactive terminal frontend.
 - `tests/core_tests.cpp` — portable core tests.
 - `docs/PS4_BUILD_PLAN.md` — PS4 cross-compilation and packaging plan.
