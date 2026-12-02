@@ -1,3 +1,4 @@
+#include "calculator.hpp"
 #include "profile.hpp"
 #include "storage.hpp"
 
@@ -67,6 +68,19 @@ int main() {
     sample.valid = false;
     ok &= expect(redstorage::used_percent(sample) == 0.0L,
                  "invalid filesystem reports safe zero percent");
+
+    long double required_tb = 0.0L;
+    error.clear();
+    ok &= expect(redstorage::estimate_required_tb(50.0L, 4, required_tb, error) &&
+                 std::fabs(required_tb - 0.2L) < 0.000001L,
+                 "game-size estimate converts GB to TB");
+    error.clear();
+    ok &= expect(!redstorage::estimate_required_tb(0.0L, 4, required_tb, error),
+                 "zero game size is rejected");
+    ok &= expect(redstorage::games_that_fit(1.0L, 100.0L) == 10,
+                 "available TB calculates approximate game count");
+    ok &= expect(redstorage::games_that_fit(1.0L, 0.0L) == 0,
+                 "invalid game size safely returns zero fit");
 
     redstorage::DisplayProfile disabled{};
     error.clear();
