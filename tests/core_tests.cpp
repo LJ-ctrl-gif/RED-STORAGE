@@ -1,0 +1,64 @@
+#include "profile.hpp"
+#include "storage.hpp"
+
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <string>
+
+namespace {
+
+bool expect(bool condition, const std::string& message) {
+    if (!condition) {
+        std::cerr << "FAIL: " << message << '\n';
+        return false;
+    }
+    std::cout << "PASS: " << message << '\n';
+    return true;
+}
+
+} // namespace
+
+int main() {
+    bool ok = true;
+    const auto temp = std::filesystem::temp_directory_path() / "red-storage-tests";
+    std::error_code ec;
+    std::filesystem::remove_all(temp, ec);
+    std::filesystem::create_directories(temp, ec);
+
+    setenv("RED_STORAGE_CONFIG", temp.c_str(), 1);
+
+    redstorage::DisplayProfile valid{true, 1.0L, 0.25L};
+    std::string error;
+    ok &= expect(redstorage::validate_profile(valid, error), "valid profile accepted");
+
+    redstorage::DisplayProfile invalid{true, 1.0L, 1.5L};
+    error.clear();
+    ok &= expect(!redstorage::validate_profile(invalid, error),
+                 "free capacity greater than total is rejected");
+
+    error.clear();
+    ok &= expect(redstorage::save_profile(valid, error), "profile saves to disk");
+
+    const auto loaded = redstorage::load_profile();
+    ok &= expect(loaded.enabled &&
+                 std::fabs(loaded.total_tb - 1.0L) < 0.000001L &&
+                 std::fabs(loaded.free_tb - 0.25L) < 0.000001L,
+                 "saved profile loads with matching values");
+
+    const auto actual = redstorage::read_storage();
+    ok &= expect(actual.valid && actual.total_bytes > 0 &&
+                 actual.available_bytes <= actual.total_bytes,
+                 "filesystem reader returns consistent values");
+
+    redstorage::DisplayProfile disabled{};
+    error.clear();
+    ok &= expect(redstorage::save_profile(disabled, error),
+                 "profile can be reset");
+    ok &= expect(!redstorage::load_profile().enabled,
+                 "reset profile remains disabled after reload");
+
+    std::filesystem::remove_all(temp, ec);
+    return ok ? 0 : 1;
+}
