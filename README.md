@@ -37,7 +37,7 @@ ctest --test-dir build --output-on-failure
 ./build/red-storage
 ```
 
-This validates the portable core on Android/Termux. It does **not** create a PS4 PKG.
+To get a machine-readable report of the actual filesystem measurement, run `./build/red-storage --json`. The output contains a `source` field set to `actual_filesystem`, byte counts, decimal TB values, and used percentage. It never includes the editable display profile in that report.\n\nThis validates the portable core on Android/Termux. It does **not** create a PS4 PKG.
 
 ## Project layout
 
