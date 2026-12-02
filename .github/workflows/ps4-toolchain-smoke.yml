@@ -14,6 +14,8 @@ permissions:
 jobs:
   openorbis-hello-world:
     runs-on: ubuntu-22.04
+    env:
+      OO_PS4_TOOLCHAIN: ${{ runner.temp }}/openorbis
     steps:
       - name: Check out RED//STORAGE
         uses: actions/checkout@v4
@@ -27,20 +29,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.local/opt/openorbis"
+          mkdir -p "$OO_PS4_TOOLCHAIN"
           curl --fail --location --retry 3 \
             "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
             --output "$RUNNER_TEMP/openorbis-toolchain.tar.gz"
           echo "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526  $RUNNER_TEMP/openorbis-toolchain.tar.gz" | sha256sum --check
-          tar -tzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" | head -n 5
+          tar -tzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" | sed -n '1,5p'
           tar -xzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" \
-            --directory "$HOME/.local/opt/openorbis" \
+            --directory "$OO_PS4_TOOLCHAIN" \
             --strip-components=2
-          test -f "$HOME/.local/opt/openorbis/samples/hello_world/Makefile"
-          echo "OO_PS4_TOOLCHAIN=$HOME/.local/opt/openorbis" >> "$GITHUB_ENV"
-          echo "$HOME/.local/opt/openorbis/bin/linux" >> "$GITHUB_PATH"
+          test -f "$OO_PS4_TOOLCHAIN/samples/hello_world/Makefile"
+          echo "$OO_PS4_TOOLCHAIN/bin/linux" >> "$GITHUB_PATH"
 
       - name: Build upstream Hello World sample and PKG
+        shell: bash
         run: |
           set -euo pipefail
           make --directory "$OO_PS4_TOOLCHAIN/samples/hello_world" --jobs=2
