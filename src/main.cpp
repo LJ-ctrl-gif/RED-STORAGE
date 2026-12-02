@@ -23,15 +23,13 @@ void show_actual() {
         return;
     }
 
-    const auto used = info.total_bytes >= info.available_bytes
-        ? info.total_bytes - info.available_bytes : 0;
-
     std::cout << std::fixed << std::setprecision(3);
     std::cout << "\n[ACTUAL FILESYSTEM DATA]\n";
     std::cout << "Mount:       " << info.mount_point << "\n";
     std::cout << "Total:       " << redstorage::bytes_to_tb(info.total_bytes) << " TB\n";
     std::cout << "Available:   " << redstorage::bytes_to_tb(info.available_bytes) << " TB\n";
-    std::cout << "Used:        " << redstorage::bytes_to_tb(used) << " TB\n";
+    std::cout << "Used:        " << redstorage::bytes_to_tb(redstorage::used_bytes(info)) << " TB\n";
+    std::cout << "Used:        " << redstorage::used_percent(info) << "%\n";
 }
 
 void show_profile() {
