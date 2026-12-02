@@ -1,1 +1,49 @@
-# RED-STORAGE
+# RED//STORAGE
+
+A black-and-red PS4 storage dashboard project.
+
+## Current status
+
+**Milestone 1 — storage core:** portable C++ storage measurement and editable local display profiles.
+
+This repository is under active development. The current milestone is source code, not a signed or installable PS4 PKG. A PS4-specific frontend and a verified OpenOrbis build pipeline are separate milestones.
+
+## What it will do
+
+- Read real filesystem capacity and available space from a configured mount point.
+- Display real values in decimal TB (1 TB = 1,000,000,000,000 bytes).
+- Let the user save a separate editable display profile (custom total/free TB values).
+- Keep profile values separate from measured filesystem values.
+- Validate profile values and persist them locally.
+- Add a PS4-native interface and verified package build after the core is tested.
+
+## Important distinction
+
+Changing a RED//STORAGE profile changes only what this app displays in its profile view. It does **not** change the physical drive, free space, or the values shown by the PS4 system Settings. Those change only when real storage usage changes through legitimate file operations.
+
+The initial storage reader checks `/user`, `/data`, then `/` and reports the first usable filesystem. The mount point can be overridden with `RED_STORAGE_MOUNT`.
+
+## Build and run on Termux (core smoke test)
+
+```sh
+pkg update -y
+pkg install -y git clang cmake make
+git clone https://github.com/LJ-ctrl-gif/RED-STORAGE.git
+cd RED-STORAGE
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j2
+./build/red-storage
+```
+
+This validates the portable core on Android/Termux. It does **not** create a PS4 PKG.
+
+## Project layout
+
+- `src/storage.*` — read-only filesystem measurements.
+- `src/profile.*` — editable profile persistence and validation.
+- `src/main.cpp` — initial interactive terminal frontend.
+- `CMakeLists.txt` — portable build definition.
+
+## Safety
+
+The initial version is read-only with respect to game and system storage. It does not delete games, modify protected PS4 files, or falsify system storage information.
