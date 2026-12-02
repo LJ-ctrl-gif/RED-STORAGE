@@ -23,7 +23,11 @@ jobs:
       - name: Install host build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes build-essential clang lld llvm make curl file python3 zip
+          sudo apt-get install --yes build-essential curl file python3 zip wget gnupg lsb-release
+          wget --quiet https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 18
+          sudo apt-get install --yes clang-18 lld-18 llvm-18
 
       - name: Download and verify pinned OpenOrbis toolchain
         shell: bash
@@ -39,18 +43,21 @@ jobs:
           tar -xzf "$ARCHIVE" --directory "$UNPACK"
           TOOLCHAIN_ROOT="$(find "$UNPACK" -type f -path '*/samples/hello_world/Makefile' -print -quit | sed 's#/samples/hello_world/Makefile$##')"
           test -n "$TOOLCHAIN_ROOT"
-          test -x "$TOOLCHAIN_ROOT/bin/linux/clang"
+          test -x "$TOOLCHAIN_ROOT/bin/linux/create-fself"
+          test -x "$TOOLCHAIN_ROOT/bin/linux/create-gp4"
+          test -x "$TOOLCHAIN_ROOT/bin/linux/PkgTool.Core"
           cp -a "$TOOLCHAIN_ROOT/." "$OO_PS4_TOOLCHAIN/"
           echo "$OO_PS4_TOOLCHAIN/bin/linux" >> "$GITHUB_PATH"
-          echo "Using toolchain root: $OO_PS4_TOOLCHAIN"
-          clang --version
+          echo "Using OpenOrbis toolchain root: $OO_PS4_TOOLCHAIN"
+          clang-18 --version
+          ld.lld-18 --version
 
       - name: Build upstream Hello World sample and package
         shell: bash
         run: |
           set -euo pipefail
           SAMPLE_DIR="$OO_PS4_TOOLCHAIN/samples/hello_world"
-          make --directory "$SAMPLE_DIR" --jobs=2
+          make --directory "$SAMPLE_DIR" --jobs=2 CC=clang-18 CCX=clang++-18 LD=ld.lld-18
           EBOOT="$(find "$SAMPLE_DIR" -type f -name 'eboot.bin' -print -quit)"
           PKG="$(find "$SAMPLE_DIR" -type f -name '*.pkg' -print -quit)"
           test -n "$EBOOT"
