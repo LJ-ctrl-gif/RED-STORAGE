@@ -14,6 +14,8 @@ struct StorageInfo {
 };
 
 StorageInfo read_storage();
+std::uint64_t used_bytes(const StorageInfo& info);
+long double used_percent(const StorageInfo& info);
 long double bytes_to_tb(std::uint64_t bytes);
 
 } // namespace redstorage
