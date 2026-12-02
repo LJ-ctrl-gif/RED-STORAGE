@@ -22,6 +22,7 @@ if(BUILD_TESTING)
     target_link_libraries(red-storage-tests PRIVATE redstorage_core)
     target_compile_options(red-storage-tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME red-storage-core COMMAND red-storage-tests)
+    add_test(NAME red-storage-json-report COMMAND red-storage --json)
 endif()
 
 install(TARGETS red-storage RUNTIME DESTINATION bin)
