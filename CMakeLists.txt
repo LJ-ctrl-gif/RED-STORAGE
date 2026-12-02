@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(redstorage_core
     src/storage.cpp
     src/profile.cpp
+    src/calculator.cpp
 )
 target_include_directories(redstorage_core PUBLIC src)
 target_compile_options(redstorage_core PRIVATE -Wall -Wextra -Wpedantic)
