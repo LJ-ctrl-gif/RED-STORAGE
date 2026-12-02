@@ -23,40 +23,51 @@ jobs:
       - name: Install host build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes clang lld llvm make curl
+          sudo apt-get install --yes build-essential clang lld llvm make curl file python3 zip
 
-      - name: Download pinned OpenOrbis toolchain
+      - name: Download and verify pinned OpenOrbis toolchain
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$OO_PS4_TOOLCHAIN"
+          ARCHIVE="$RUNNER_TEMP/openorbis-toolchain.tar.gz"
+          UNPACK="$RUNNER_TEMP/openorbis-unpack"
+          mkdir -p "$UNPACK" "$OO_PS4_TOOLCHAIN"
           curl --fail --location --retry 3 \
             "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
-            --output "$RUNNER_TEMP/openorbis-toolchain.tar.gz"
-          echo "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526  $RUNNER_TEMP/openorbis-toolchain.tar.gz" | sha256sum --check
-          tar -tzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" | sed -n '1,5p'
-          tar -xzf "$RUNNER_TEMP/openorbis-toolchain.tar.gz" \
-            --directory "$OO_PS4_TOOLCHAIN" \
-            --strip-components=2
-          test -f "$OO_PS4_TOOLCHAIN/samples/hello_world/Makefile"
+            --output "$ARCHIVE"
+          echo "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526  $ARCHIVE" | sha256sum --check
+          tar -xzf "$ARCHIVE" --directory "$UNPACK"
+          TOOLCHAIN_ROOT="$(find "$UNPACK" -type f -path '*/samples/hello_world/Makefile' -print -quit | sed 's#/samples/hello_world/Makefile$##')"
+          test -n "$TOOLCHAIN_ROOT"
+          test -x "$TOOLCHAIN_ROOT/bin/linux/clang"
+          cp -a "$TOOLCHAIN_ROOT/." "$OO_PS4_TOOLCHAIN/"
           echo "$OO_PS4_TOOLCHAIN/bin/linux" >> "$GITHUB_PATH"
+          echo "Using toolchain root: $OO_PS4_TOOLCHAIN"
+          clang --version
 
-      - name: Build upstream Hello World sample and PKG
+      - name: Build upstream Hello World sample and package
         shell: bash
         run: |
           set -euo pipefail
-          make --directory "$OO_PS4_TOOLCHAIN/samples/hello_world" --jobs=2
-          test -s "$OO_PS4_TOOLCHAIN/samples/hello_world/eboot.bin"
-          test -s "$OO_PS4_TOOLCHAIN/samples/hello_world/IV0000-BREW00083_00-HELLOWORLD000000.pkg"
-          file "$OO_PS4_TOOLCHAIN/samples/hello_world/eboot.bin"
-          file "$OO_PS4_TOOLCHAIN/samples/hello_world/IV0000-BREW00083_00-HELLOWORLD000000.pkg"
+          SAMPLE_DIR="$OO_PS4_TOOLCHAIN/samples/hello_world"
+          make --directory "$SAMPLE_DIR" --jobs=2
+          EBOOT="$(find "$SAMPLE_DIR" -type f -name 'eboot.bin' -print -quit)"
+          PKG="$(find "$SAMPLE_DIR" -type f -name '*.pkg' -print -quit)"
+          test -n "$EBOOT"
+          test -n "$PKG"
+          test -s "$EBOOT"
+          test -s "$PKG"
+          mkdir -p "$RUNNER_TEMP/red-storage-smoke-artifacts"
+          cp "$EBOOT" "$RUNNER_TEMP/red-storage-smoke-artifacts/eboot.bin"
+          cp "$PKG" "$RUNNER_TEMP/red-storage-smoke-artifacts/hello-world-smoke-test.pkg"
+          file "$RUNNER_TEMP/red-storage-smoke-artifacts/eboot.bin"
+          file "$RUNNER_TEMP/red-storage-smoke-artifacts/hello-world-smoke-test.pkg"
+          sha256sum "$RUNNER_TEMP/red-storage-smoke-artifacts/"*
 
-      - name: Upload toolchain smoke-test package
+      - name: Upload toolchain smoke-test outputs
         uses: actions/upload-artifact@v4
         with:
           name: openorbis-hello-world-smoke-test
-          path: |
-            ${{ env.OO_PS4_TOOLCHAIN }}/samples/hello_world/eboot.bin
-            ${{ env.OO_PS4_TOOLCHAIN }}/samples/hello_world/IV0000-BREW00083_00-HELLOWORLD000000.pkg
+          path: ${{ runner.temp }}/red-storage-smoke-artifacts/*
           if-no-files-found: error
           retention-days: 7
