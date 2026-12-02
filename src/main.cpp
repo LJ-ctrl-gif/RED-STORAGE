@@ -104,40 +104,40 @@ void estimate_games() {
     std::cout << "\nGame size (GB): ";
     if (!(std::cin >> size_gb)) {
         std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n');
-        std::cout << "Invalid game size.\\n";
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid game size.\n";
         return;
     }
     std::cout << "Number of games: ";
     if (!(std::cin >> count)) {
         std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n');
-        std::cout << "Invalid game count.\\n";
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid game count.\n";
         return;
     }
 
     long double required_tb = 0.0L;
     std::string error;
     if (!redstorage::estimate_required_tb(size_gb, count, required_tb, error)) {
-        std::cout << "[ERROR] " << error << "\\n";
+        std::cout << "[ERROR] " << error << "\n";
         return;
     }
 
     std::cout << std::fixed << std::setprecision(3);
-    std::cout << "Estimated space required: " << required_tb << " TB\\n";
+    std::cout << "Estimated space required: " << required_tb << " TB\n";
     const auto actual = redstorage::read_storage();
     if (actual.valid) {
         const long double available_tb = redstorage::bytes_to_tb(actual.available_bytes);
-        std::cout << "Actual available space:  " << available_tb << " TB\\n";
+        std::cout << "Actual available space:  " << available_tb << " TB\n";
         std::cout << "Approx. same-size games fitting: "
-                  << redstorage::games_that_fit(available_tb, size_gb) << "\\n";
+                  << redstorage::games_that_fit(available_tb, size_gb) << "\n";
         std::cout << (required_tb <= available_tb
-                          ? "Estimate fits current available space.\\n"
-                          : "Estimate exceeds current available space.\\n");
+                          ? "Estimate fits current available space.\n"
+                          : "Estimate exceeds current available space.\n");
     } else {
-        std::cout << "Actual storage unavailable: " << actual.error << "\\n";
+        std::cout << "Actual storage unavailable: " << actual.error << "\n";
     }
-    std::cout << "Estimate excludes updates, DLC, patches, and temporary install space.\\n";
+    std::cout << "Estimate excludes updates, DLC, patches, and temporary install space.\n";
 }
 
 void reset_profile() {
@@ -201,6 +201,7 @@ int main(int argc, char** argv) {
         std::cout << "2. View editable profile\n";
         std::cout << "3. Edit profile (TB)\n";
         std::cout << "4. Reset profile\n";
+        std::cout << "5. Game size calculator\n";
         std::cout << "0. Exit\n";
         std::cout << "\nSelect: ";
 
