@@ -47,7 +47,7 @@ The optional `scripts/run-termux.sh` helper is only for people who already use A
 
 The planned target is the OpenOrbis PS4 toolchain. Its upstream documentation identifies the Clang/LLD toolchain, PS4 samples, SDL2 port, ELF/SELF conversion, and package-generation tools. See [docs/PS4_BUILD_PLAN.md](docs/PS4_BUILD_PLAN.md) before adding PS4-specific code.
 
-The native build must first compile a minimal upstream-style sample in CI. Only after that succeeds should the project add the controller-driven UI and produce a PKG artifact.
+The native build gate is the [PS4 toolchain smoke workflow](.github/workflows/ps4-toolchain-smoke.yml). It verifies the pinned OpenOrbis v0.5.4 archive, then attempts to build the upstream Hello World sample and package. Review [workflow runs](../../actions/workflows/ps4-toolchain-smoke.yml) for the result. Any Hello World artifact is only a toolchain test—not RED//STORAGE. Only after that succeeds should the project add the controller-driven UI and produce a RED//STORAGE PKG.
 
 ## Project layout
 
