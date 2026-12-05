@@ -101,7 +101,7 @@ jobs:
       - name: Upload toolchain smoke-test outputs
         uses: actions/upload-artifact@v4
         with:
-          name: openorbis-hello-world-smoke-test
+          name: red-storage-ps4-build-candidates
           path: ${{ runner.temp }}/red-storage-smoke-artifacts/*
           if-no-files-found: error
           retention-days: 7
