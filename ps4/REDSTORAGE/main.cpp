@@ -12,6 +12,7 @@ static int page=0, focus=0;
 static bool editing=false;
 static int editField=0;
 static char numberBuffer[32]={0};
+static int keyFocus=0;
 static double profileTotal=1.0, profileFree=0.5;
 static bool profileSet=false;
 static uint64_t diskTotal=0, diskFree=0;
@@ -108,14 +109,27 @@ static void dashboard(){
 }
 static void profile(){
   header("APP ONLY PROFILE EDITOR - DOES NOT CHANGE PS4 SETTINGS");
+  if(editing){
+    text(120,220,editField==0?"EDIT TOTAL CAPACITY TB":"EDIT FREE SPACE TB",4,245,245,245);
+    text(120,300,numberBuffer[0]?numberBuffer:"0",5,245,55,75);
+    const char* labels[14]={"1","2","3","4","5","6","7","8","9","0",".","DEL","CANCEL","DONE"};
+    for(int i=0;i<14;i++){
+      int col=i%4,row=i/4,x=120+col*250,y=390+row*135;
+      bool selected=(i==keyFocus);
+      rect(x,y,220,100,selected?75:25,selected?12:25,selected?28:32);
+      rect(x,y,220,4,selected?255:85,selected?35:35,selected?65:45);
+      text(x+28,y+38,labels[i],3,selected?255:205,selected?235:210,selected?235:215);
+    }
+    text(120,960,"D PAD MOVE   CROSS SELECT   CIRCLE CANCEL",2,150,155,165);
+    return;
+  }
   card(80,230,1760,190,"CUSTOM TOTAL CAPACITY TB",focus==0);
   card(80,470,1760,190,"CUSTOM FREE SPACE TB",focus==1);
   char a[64],b[64]; snprintf(a,sizeof(a),"%.3f TB",profileTotal); snprintf(b,sizeof(b),"%.3f TB",profileFree);
   text(130,320,a,5,245,245,245); text(130,560,b,5,245,245,245);
   card(80,730,1760,130,"EDIT SELECTED VALUE",focus==2);
   text(120,775,"CROSS EDIT  UP DOWN CHANGE FIELD  CIRCLE BACK",2,245,55,75);
-  if(editing){ text(120,900,"ENTER NUMBER WITH USB KEYBOARD THEN PRESS ENTER",2,255,255,255); text(120,940,numberBuffer,3,245,55,75); }
-  else text(120,900,"VALUES ARE SESSION ONLY UNTIL A VERIFIED SAVE LOCATION IS IMPLEMENTED",2,150,155,165);
+  text(120,900,"VALUES ARE SESSION ONLY UNTIL A VERIFIED SAVE LOCATION IS IMPLEMENTED",2,150,155,165);
 }
 static void calculator(){
   header("GAME SIZE ESTIMATOR");
@@ -141,9 +155,32 @@ static void render(){
 }
 static void changePage(int d){ page=(page+d+4)%4; focus=0; editing=false; }
 static void handleButton(int b){
-  if(editing){ if(b==1) editing=false; return; }
+  if(editing){
+    if(b==1){ editing=false; return; }
+    if(b==13) keyFocus=(keyFocus+10)%14;
+    if(b==14) keyFocus=(keyFocus+4)%14;
+    if(b==15) keyFocus=(keyFocus+13)%14;
+    if(b==16) keyFocus=(keyFocus+1)%14;
+    if(b==0){
+      const char* labels[14]={"1","2","3","4","5","6","7","8","9","0",".","DEL","CANCEL","DONE"};
+      if(keyFocus==12){ editing=false; return; }
+      if(keyFocus==13){
+        double v=atof(numberBuffer);
+        if(numberBuffer[0] && v>=0){
+          if(editField==0 && v>=profileFree){ profileTotal=v; profileSet=true; }
+          else if(editField==1 && v<=profileTotal){ profileFree=v; profileSet=true; }
+        }
+        editing=false; return;
+      }
+      size_t n=strlen(numberBuffer);
+      if(keyFocus==11){ if(n>0) numberBuffer[n-1]=0; }
+      else if(keyFocus==10){ if(!strchr(numberBuffer,'.') && n<28){ numberBuffer[n]='.'; numberBuffer[n+1]=0; } }
+      else if(n<28){ numberBuffer[n]=labels[keyFocus][0]; numberBuffer[n+1]=0; }
+    }
+    return;
+  }
   if(b==9){ changePage(1); return; }
-  if(b==0){ if(page==0 && focus==0) refreshStorage(); else if(page==1 && focus<2){ editField=focus; numberBuffer[0]=0; editing=true;} return; }
+  if(b==0){ if(page==0 && focus==0) refreshStorage(); else if(page==1 && focus<2){ editField=focus; numberBuffer[0]=0; keyFocus=0; editing=true;} return; }
   if(b==1){ if(page!=0) changePage(-1); return; }
   if(b==13){ focus=(focus+3)%4; return; }
   if(b==14){ focus=(focus+1)%4; return; }
@@ -169,10 +206,12 @@ int main(int argc,char** argv){
       else if(e.type==SDL_KEYDOWN){
         SDL_Keycode k=e.key.keysym.sym;
         if(editing){
-          size_t n=strlen(numberBuffer);
-          if(k==SDLK_RETURN){ double v=atof(numberBuffer); if(v>=0){ if(editField==0 && v>=profileFree) { profileTotal=v; profileSet=true; } else if(editField==1 && v<=profileTotal) { profileFree=v; profileSet=true; } } editing=false; }
-          else if(k==SDLK_BACKSPACE && n>0) numberBuffer[n-1]=0;
-          else if((k>=SDLK_0&&k<=SDLK_9)||k==SDLK_PERIOD){ if(n<28){ numberBuffer[n]=(char)k; numberBuffer[n+1]=0;}}
+          if(k==SDLK_ESCAPE) editing=false;
+          else if(k==SDLK_LEFT) keyFocus=(keyFocus+13)%14;
+          else if(k==SDLK_RIGHT) keyFocus=(keyFocus+1)%14;
+          else if(k==SDLK_UP) keyFocus=(keyFocus+10)%14;
+          else if(k==SDLK_DOWN) keyFocus=(keyFocus+4)%14;
+          else if(k==SDLK_RETURN) handleButton(0);
         }else if(k==SDLK_LEFT) changePage(-1);
         else if(k==SDLK_RIGHT) changePage(1);
         else if(k==SDLK_UP) focus=(focus+3)%4;
