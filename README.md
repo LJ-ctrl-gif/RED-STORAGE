@@ -49,6 +49,10 @@ The planned target is the OpenOrbis PS4 toolchain. Its upstream documentation id
 
 The native build gate is the [PS4 toolchain smoke workflow](.github/workflows/ps4-toolchain-smoke.yml). It verifies the pinned OpenOrbis v0.5.4 archive, then attempts to build the upstream Hello World sample and package. Review [workflow runs](https://github.com/LJ-ctrl-gif/RED-STORAGE/actions/workflows/ps4-toolchain-smoke.yml) for the result. Any Hello World artifact is only a toolchain test—not RED//STORAGE. Only after that succeeds should the project add the controller-driven UI and produce a RED//STORAGE PKG.
 
+## PS4 native interface draft
+
+The `feature/ps4-sdl2-dashboard` branch contains an initial SDL2 dashboard source and a CI build attempt using the upstream OpenOrbis SDL2 sample as its package template. The interface includes dashboard, profile, calculator, and about screens with black/neon-red styling and controller page navigation. The profile is session-only, numeric editing currently expects a keyboard, and the calculator screen is still a placeholder. Filesystem paths are unverified candidates and must be compared with the PS4 Settings screen. See [ps4/README.md](ps4/README.md). No installable RED//STORAGE PKG is confirmed until the branch workflow succeeds.
+
 ## Project layout
 
 - `src/storage.*` — read-only filesystem measurements and usage calculations.

@@ -1,12 +1,13 @@
 name: PS4 toolchain smoke test
 
-on:
+'on':
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/ps4-sdl2-dashboard]
     paths:
       - ".github/workflows/ps4-toolchain-smoke.yml"
       - "docs/PS4_BUILD_PLAN.md"
+      - "ps4/**"
 
 permissions:
   contents: read
@@ -71,10 +72,36 @@ jobs:
           file "$RUNNER_TEMP/red-storage-smoke-artifacts/hello-world-smoke-test.pkg"
           sha256sum "$RUNNER_TEMP/red-storage-smoke-artifacts/"*
 
+      - name: Build RED//STORAGE SDL2 frontend and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          SAMPLE_DIR="$OO_PS4_TOOLCHAIN/samples/SDL2"
+          BUILD_DIR="$RUNNER_TEMP/redstorage-ps4"
+          cp -a "$SAMPLE_DIR" "$BUILD_DIR"
+          mv "$BUILD_DIR/SDL2" "$BUILD_DIR/redstorage-ps4"
+          find "$BUILD_DIR/redstorage-ps4" -maxdepth 1 -type f -name '*.cpp' ! -name 'main.cpp' -delete
+          find "$BUILD_DIR/redstorage-ps4" -maxdepth 1 -type f -name '*.c' -delete
+          cp "$GITHUB_WORKSPACE/ps4/REDSTORAGE/main.cpp" "$BUILD_DIR/redstorage-ps4/main.cpp"
+          make --directory "$BUILD_DIR" --jobs=2 \
+            CC=clang-18 CCX=clang++-18 LD=ld.lld-18 \
+            TITLE="RED STORAGE" VERSION="0.1.0" TITLE_ID="RDSA00001" \
+            CONTENT_ID="IV0000-RDSA00001_00-REDSTORAGE000000"
+          EBOOT="$BUILD_DIR/eboot.bin"
+          PKG="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.pkg' -print -quit)"
+          test -s "$EBOOT"
+          test -n "$PKG"
+          test -s "$PKG"
+          cp "$EBOOT" "$RUNNER_TEMP/red-storage-smoke-artifacts/redstorage-eboot.bin"
+          cp "$PKG" "$RUNNER_TEMP/red-storage-smoke-artifacts/red-storage-ps4.pkg"
+          file "$RUNNER_TEMP/red-storage-smoke-artifacts/redstorage-eboot.bin"
+          file "$RUNNER_TEMP/red-storage-smoke-artifacts/red-storage-ps4.pkg"
+          sha256sum "$RUNNER_TEMP/red-storage-smoke-artifacts/red-storage-ps4.pkg"
+
       - name: Upload toolchain smoke-test outputs
         uses: actions/upload-artifact@v4
         with:
-          name: openorbis-hello-world-smoke-test
+          name: red-storage-ps4-build-candidates
           path: ${{ runner.temp }}/red-storage-smoke-artifacts/*
           if-no-files-found: error
           retention-days: 7
