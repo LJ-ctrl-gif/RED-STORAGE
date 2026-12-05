@@ -170,7 +170,7 @@ int main(int argc,char** argv){
         SDL_Keycode k=e.key.keysym.sym;
         if(editing){
           size_t n=strlen(numberBuffer);
-          if(k==SDLK_RETURN){ double v=atof(numberBuffer); if(v>=0){ if(editField==0) profileTotal=v; else profileFree=v; if(profileFree<=profileTotal) profileSet=true; } editing=false; }
+          if(k==SDLK_RETURN){ double v=atof(numberBuffer); if(v>=0){ if(editField==0 && v>=profileFree) { profileTotal=v; profileSet=true; } else if(editField==1 && v<=profileTotal) { profileFree=v; profileSet=true; } } editing=false; }
           else if(k==SDLK_BACKSPACE && n>0) numberBuffer[n-1]=0;
           else if((k>=SDLK_0&&k<=SDLK_9)||k==SDLK_PERIOD){ if(n<28){ numberBuffer[n]=(char)k; numberBuffer[n+1]=0;}}
         }else if(k==SDLK_LEFT) changePage(-1);
