@@ -80,7 +80,8 @@ jobs:
           BUILD_DIR="$RUNNER_TEMP/redstorage-ps4"
           cp -a "$SAMPLE_DIR" "$BUILD_DIR"
           mv "$BUILD_DIR/SDL2" "$BUILD_DIR/redstorage-ps4"
-          find "$BUILD_DIR/redstorage-ps4" -maxdepth 1 -type f \\( -name '*.cpp' -o -name '*.c' \\) ! -name 'main.cpp' -delete
+          find "$BUILD_DIR/redstorage-ps4" -maxdepth 1 -type f -name '*.cpp' ! -name 'main.cpp' -delete
+          find "$BUILD_DIR/redstorage-ps4" -maxdepth 1 -type f -name '*.c' -delete
           cp "$GITHUB_WORKSPACE/ps4/REDSTORAGE/main.cpp" "$BUILD_DIR/redstorage-ps4/main.cpp"
           make --directory "$BUILD_DIR" --jobs=2 \
             CC=clang-18 CCX=clang++-18 LD=ld.lld-18 \
