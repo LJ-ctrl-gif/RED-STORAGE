@@ -154,13 +154,21 @@ static void render(){
   SDL_UpdateWindowSurface(window);
 }
 static void changePage(int d){ page=(page+d+4)%4; focus=0; editing=false; }
+static void moveKeypad(int dx,int dy){
+  int row=keyFocus/4, col=keyFocus%4;
+  row+=dy; col+=dx;
+  if(row<0) row=0; if(row>3) row=3;
+  if(col<0) col=0; if(col>3) col=3;
+  if(row==3 && col>1) col=1;
+  keyFocus=row*4+col;
+}
 static void handleButton(int b){
   if(editing){
     if(b==1){ editing=false; return; }
-    if(b==13) keyFocus=(keyFocus+10)%14;
-    if(b==14) keyFocus=(keyFocus+4)%14;
-    if(b==15) keyFocus=(keyFocus+13)%14;
-    if(b==16) keyFocus=(keyFocus+1)%14;
+    if(b==13) moveKeypad(0,-1);
+    if(b==14) moveKeypad(0,1);
+    if(b==15) moveKeypad(-1,0);
+    if(b==16) moveKeypad(1,0);
     if(b==0){
       const char* labels[14]={"1","2","3","4","5","6","7","8","9","0",".","DEL","CANCEL","DONE"};
       if(keyFocus==12){ editing=false; return; }
@@ -207,10 +215,10 @@ int main(int argc,char** argv){
         SDL_Keycode k=e.key.keysym.sym;
         if(editing){
           if(k==SDLK_ESCAPE) editing=false;
-          else if(k==SDLK_LEFT) keyFocus=(keyFocus+13)%14;
-          else if(k==SDLK_RIGHT) keyFocus=(keyFocus+1)%14;
-          else if(k==SDLK_UP) keyFocus=(keyFocus+10)%14;
-          else if(k==SDLK_DOWN) keyFocus=(keyFocus+4)%14;
+          else if(k==SDLK_LEFT) moveKeypad(-1,0);
+          else if(k==SDLK_RIGHT) moveKeypad(1,0);
+          else if(k==SDLK_UP) moveKeypad(0,-1);
+          else if(k==SDLK_DOWN) moveKeypad(0,1);
           else if(k==SDLK_RETURN) handleButton(0);
         }else if(k==SDLK_LEFT) changePage(-1);
         else if(k==SDLK_RIGHT) changePage(1);
