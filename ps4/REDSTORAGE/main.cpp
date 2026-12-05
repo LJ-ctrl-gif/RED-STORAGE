@@ -2,6 +2,7 @@
 #include <sys/statvfs.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static const int W=1920, H=1080;
@@ -136,6 +137,7 @@ static void about(){
 static void render(){
   if(page==0) dashboard(); else if(page==1) profile(); else if(page==2) calculator(); else about();
   SDL_RenderPresent(renderer);
+  SDL_UpdateWindowSurface(window);
 }
 static void changePage(int d){ page=(page+d+4)%4; focus=0; editing=false; }
 static void handleButton(int b){
