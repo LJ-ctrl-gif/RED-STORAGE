@@ -16,7 +16,7 @@ jobs:
   openorbis-and-red-storage:
     runs-on: ubuntu-22.04
     env:
-      OO_PS4_TOOLCHAIN: ${{ runner.temp }}/openorbis
+      OO_PS4_TOOLCHAIN: ${{ github.workspace }}/.openorbis
     steps:
       - name: Check out RED Storage
         uses: actions/checkout@v4
