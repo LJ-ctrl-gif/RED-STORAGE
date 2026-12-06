@@ -45,9 +45,9 @@ The optional `scripts/run-termux.sh` helper is only for people who already use A
 
 ## PS4 native build path
 
-The planned target is the OpenOrbis PS4 toolchain. Its upstream documentation identifies the Clang/LLD toolchain, PS4 samples, SDL2 port, ELF/SELF conversion, and package-generation tools. See [docs/PS4_BUILD_PLAN.md](docs/PS4_BUILD_PLAN.md) before adding PS4-specific code.
+The PS4 frontend is a native SDL2 prototype built against the OpenOrbis PS4 toolchain. See [docs/PS4_BUILD_PLAN.md](docs/PS4_BUILD_PLAN.md) and [docs/PS4_UI_IMPLEMENTATION.md](docs/PS4_UI_IMPLEMENTATION.md) for the build design and hardware-verification limits.
 
-The native build gate is the [PS4 toolchain smoke workflow](.github/workflows/ps4-toolchain-smoke.yml). It verifies the pinned OpenOrbis v0.5.4 archive, then attempts to build the upstream Hello World sample and package. Review [workflow runs](https://github.com/LJ-ctrl-gif/RED-STORAGE/actions/workflows/ps4-toolchain-smoke.yml) for the result. Any Hello World artifact is only a toolchain test—not RED//STORAGE. Only after that succeeds should the project add the controller-driven UI and produce a RED//STORAGE PKG.
+The [PS4 build workflow](https://github.com/LJ-ctrl-gif/RED-STORAGE/actions/workflows/ps4-toolchain-smoke.yml) verifies the pinned OpenOrbis v0.5.4 archive, builds the upstream Hello World smoke sample, and then attempts the RED//STORAGE ELF and PKG. Its result has not yet been verified. A Hello World artifact is only a toolchain test—not RED//STORAGE. Even a successful RED//STORAGE CI build must be tested on the target PS4 before release.
 
 ## Project layout
 
