@@ -196,6 +196,8 @@ void draw_dashboard() {
         draw_card(96, 238, 520, 190, "FILESYSTEM TOTAL", fixed_value(total) + " TB");
         draw_card(650, 238, 520, 190, "AVAILABLE", fixed_value(free) + " TB");
         draw_card(1204, 238, 620, 190, "USED (ESTIMATE)", fixed_value(used) + " TB");
+        const long double usedPercent = total > 0.0L ? (used / total) * 100.0L : 0.0L;
+        draw_text(1236, 372, fixed_value(usedPercent, 1) + "% USED", kRed, 3);
         draw_text(112, 488, "PROBE PATH: " + storage.path, kWhite, 3);
         draw_text(112, 548, "SOURCE NOT VERIFIED FOR PS4 INTERNAL STORAGE", kRed, 3);
         draw_text(112, 606, "COMPARE WITH PS4 SETTINGS BEFORE TRUSTING THESE VALUES", kMuted, 2);
