@@ -159,8 +159,10 @@ StorageReading read_storage() {
             StorageReading result;
             result.valid = true;
             result.path = path;
-            result.total = static_cast<std::uint64_t>(info.f_blocks) * static_cast<std::uint64_t>(info.f_frsize);
-            result.available = static_cast<std::uint64_t>(info.f_bavail) * static_cast<std::uint64_t>(info.f_frsize);
+            const std::uint64_t blockSize = info.f_frsize != 0 ? static_cast<std::uint64_t>(info.f_frsize)
+                                                               : static_cast<std::uint64_t>(info.f_bsize);
+            result.total = static_cast<std::uint64_t>(info.f_blocks) * blockSize;
+            result.available = static_cast<std::uint64_t>(info.f_bavail) * blockSize;
             return result;
         }
     }
@@ -197,6 +199,7 @@ void draw_dashboard() {
         draw_text(112, 488, "PROBE PATH: " + storage.path, kWhite, 3);
         draw_text(112, 548, "SOURCE NOT VERIFIED FOR PS4 INTERNAL STORAGE", kRed, 3);
         draw_text(112, 606, "COMPARE WITH PS4 SETTINGS BEFORE TRUSTING THESE VALUES", kMuted, 2);
+        draw_text(112, 660, controller ? "CONTROLLER READY" : "NO CONTROLLER DETECTED", controller ? kGreen : kRed, 2);
     } else {
         draw_card(96, 238, 1728, 190, "FILESYSTEM READING", "UNAVAILABLE");
         draw_text(112, 488, "NO CANDIDATE MOUNT COULD BE READ", kRed, 3);
@@ -266,8 +269,8 @@ void render() {
 void navigate(int button) {
     if (button == 9) { screen = Screen::Dashboard; return; }
     if (screen == Screen::Dashboard) {
-        if (button == 13) menuIndex = (menuIndex + 3) % 4;
-        if (button == 14) menuIndex = (menuIndex + 1) % 4;
+        if (button == 15) menuIndex = (menuIndex + 3) % 4;
+        if (button == 16) menuIndex = (menuIndex + 1) % 4;
         if (button == 0) {
             if (menuIndex == 0) { storage = read_storage(); }
             if (menuIndex == 1) screen = Screen::Profile;
