@@ -6,7 +6,7 @@ A black-and-red PS4 storage dashboard project.
 
 **Milestone 1 — portable storage core:** filesystem measurements, used-space calculations, editable local display profiles, and game-size estimates. GitHub Actions builds the portable core and runs its tests.
 
-This is source code, not a signed or installable PS4 PKG. The PS4-native frontend and verified package pipeline are separate milestones.
+**Milestone 2 — PS4 interface prototype:** an SDL2 dashboard, controller navigation, session-only profile editor, and game-size calculator are now in `ps4/`. The OpenOrbis workflow attempts both the upstream toolchain smoke test and a RED//STORAGE PKG build. Its result has not yet been verified.
 
 ## Features in the core
 
@@ -54,7 +54,10 @@ The native build gate is the [PS4 toolchain smoke workflow](.github/workflows/ps
 - `src/storage.*` — read-only filesystem measurements and usage calculations.
 - `src/profile.*` — editable profile persistence and validation.
 - `src/calculator.*` — game-size estimates using decimal GB/TB.
-- `src/main.cpp` — initial portable terminal frontend.
+- `src/main.cpp` — portable terminal frontend.
+- `ps4/RED_STORAGE/main.cpp` — SDL2 dashboard prototype for PS4.
+- `ps4/Makefile` — OpenOrbis ELF and PKG build rules.
+- `docs/PS4_UI_IMPLEMENTATION.md` — native UI behavior and verification limits.
 - `tests/core_tests.cpp` — portable core tests.
 - `docs/PS4_BUILD_PLAN.md` — PS4 cross-compilation and packaging plan.
 - `docs/UI_SPEC.md` — proposed controller-driven interface.
