@@ -1,6 +1,6 @@
-name: PS4 toolchain and RED//STORAGE build
+name: RED Storage PS4 build
 
-on:
+'on':
   workflow_dispatch:
   push:
     branches: [main]
@@ -18,7 +18,7 @@ jobs:
     env:
       OO_PS4_TOOLCHAIN: ${{ runner.temp }}/openorbis
     steps:
-      - name: Check out RED//STORAGE
+      - name: Check out RED Storage
         uses: actions/checkout@v4
 
       - name: Install host build dependencies
@@ -69,7 +69,7 @@ jobs:
           test -s ps4/sce_sys/icon0.png
           test -s ps4/sce_sys/about/right.sprx
 
-      - name: Build RED//STORAGE PS4 ELF and PKG
+      - name: Build RED Storage PS4 ELF and PKG
         shell: bash
         run: |
           set -euo pipefail
@@ -82,7 +82,7 @@ jobs:
           file "$RUNNER_TEMP/red-storage-artifacts/"*
           sha256sum "$RUNNER_TEMP/red-storage-artifacts/"*
 
-      - name: Upload RED//STORAGE PS4 build
+      - name: Upload RED Storage PS4 build
         uses: actions/upload-artifact@v4
         with:
           name: red-storage-ps4-build
