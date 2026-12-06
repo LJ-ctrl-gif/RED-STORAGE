@@ -37,8 +37,9 @@ jobs:
             "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
             --output "$ARCHIVE"
           echo "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526  $ARCHIVE" | sha256sum --check
+          tar -tzf "$ARCHIVE" | sed -n '1,25p'
           tar -xzf "$ARCHIVE" --directory "$UNPACK"
-          TOOLCHAIN_ROOT="$(find "$UNPACK" -type f -path '*/samples/hello_world/Makefile' -print -quit | sed 's#/samples/hello_world/Makefile$##')"
+          TOOLCHAIN_ROOT="$(dirname "$(find "$UNPACK" -type f -name link.x -print -quit)")"
           test -n "$TOOLCHAIN_ROOT"
           for tool in clang clang++ ld.lld create-fself create-gp4 PkgTool.Core; do
             test -x "$TOOLCHAIN_ROOT/bin/linux/$tool"
@@ -47,12 +48,15 @@ jobs:
           echo "$OO_PS4_TOOLCHAIN/bin/linux" >> "$GITHUB_PATH"
           echo "OpenOrbis root: $OO_PS4_TOOLCHAIN"
           "$OO_PS4_TOOLCHAIN/bin/linux/clang" --version
+          git clone --depth 1 --branch v0.5.4 https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain.git "$RUNNER_TEMP/openorbis-source"
+          test -f "$RUNNER_TEMP/openorbis-source/samples/hello_world/Makefile"
+          test -f "$RUNNER_TEMP/openorbis-source/samples/SDL2/Makefile"
 
       - name: Build upstream Hello World smoke-test PKG
         shell: bash
         run: |
           set -euo pipefail
-          SAMPLE_DIR="$OO_PS4_TOOLCHAIN/samples/hello_world"
+          SAMPLE_DIR="$RUNNER_TEMP/openorbis-source/samples/hello_world"
           make --directory "$SAMPLE_DIR" --jobs=2
           test -s "$SAMPLE_DIR/eboot.bin"
           test -s "$SAMPLE_DIR/IV0000-BREW00083_00-HELLOWORLD000000.pkg"
@@ -61,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SAMPLE="$OO_PS4_TOOLCHAIN/samples/SDL2"
+          SAMPLE="$RUNNER_TEMP/openorbis-source/samples/SDL2"
           mkdir -p ps4/sce_sys/about ps4/sce_module
           cp "$SAMPLE/sce_sys/icon0.png" ps4/sce_sys/icon0.png
           cp "$SAMPLE/sce_sys/about/right.sprx" ps4/sce_sys/about/right.sprx
@@ -94,6 +98,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: openorbis-hello-world-smoke-test
-          path: ${{ env.OO_PS4_TOOLCHAIN }}/samples/hello_world/IV0000-BREW00083_00-HELLOWORLD000000.pkg
+          path: ${{ runner.temp }}/openorbis-source/samples/hello_world/IV0000-BREW00083_00-HELLOWORLD000000.pkg
           if-no-files-found: error
           retention-days: 7
