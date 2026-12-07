@@ -15,6 +15,7 @@ static char numberBuffer[32]={0};
 static int keyFocus=0;
 static double profileTotal=1.0, profileFree=0.5;
 static bool profileSet=false;
+static double gameSizeGb=0.0;
 static uint64_t diskTotal=0, diskFree=0;
 static char sourcePath[64]="NOT VERIFIED";
 static bool diskValid=false;
@@ -132,13 +133,25 @@ static void profile(){
   text(120,900,"VALUES ARE SESSION ONLY UNTIL A VERIFIED SAVE LOCATION IS IMPLEMENTED",2,150,155,165);
 }
 static void calculator(){
-  header("GAME SIZE ESTIMATOR");
-  card(80,230,1760,220,"CURRENT AVAILABLE STORAGE",focus==0);
-  if(diskValid){ char b[80]; snprintf(b,sizeof(b),"%.3f TB", (double)diskFree/1e12); text(130,330,b,5,245,245,245);}
-  else text(130,330,"SOURCE NOT VERIFIED",4,245,55,75);
-  card(80,510,1760,260,"ESTIMATE INPUT",focus==1);
-  text(130,600,"USE PROFILE FREE SPACE OR MEASURED SPACE AS A ROUGH LIMIT",3,245,245,245);
-  text(130,690,"GAME SIZE CALCULATION UI - INPUT CONTROL IN NEXT ITERATION",2,245,55,75);
+  header("GAME SIZE ESTIMATOR - ESTIMATE ONLY");
+  card(80,210,1760,190,"AVAILABLE SPACE SOURCE",focus==0);
+  double freeGb=diskValid?(double)diskFree/1e9:(profileSet?profileFree*1000.0:0.0);
+  char available[80];
+  if(diskValid) snprintf(available,sizeof(available),"MEASURED CANDIDATE %.2f GB",freeGb);
+  else if(profileSet) snprintf(available,sizeof(available),"PROFILE VALUE %.2f GB",freeGb);
+  else snprintf(available,sizeof(available),"NO VERIFIED OR PROFILE VALUE");
+  text(130,290,available,3,diskValid?245:190,diskValid?245:190,diskValid?245:190);
+  card(80,440,1760,190,"GAME SIZE INPUT - GB",focus==1);
+  char sizeText[80];
+  if(gameSizeGb>0.0) snprintf(sizeText,sizeof(sizeText),"%.2f GB PER GAME",gameSizeGb);
+  else snprintf(sizeText,sizeof(sizeText),"NOT SET - SELECT AND ENTER SIZE");
+  text(130,520,sizeText,4,245,55,75);
+  card(80,670,1760,190,"ESTIMATED NUMBER OF GAMES",focus==2);
+  if(gameSizeGb>0.0 && freeGb>0.0){
+    char result[80]; snprintf(result,sizeof(result),"%llu GAMES FIT",(unsigned long long)(freeGb/gameSizeGb));
+    text(130,750,result,5,245,245,245);
+  }else text(130,750,"ENTER GAME SIZE TO CALCULATE",3,150,155,165);
+  text(100,920,"CROSS EDIT INPUT  L1 R1 SWITCH PAGE  ESTIMATE DOES NOT INSTALL GAMES",2,245,80,90);
 }
 static void about(){
   header("ABOUT RED STORAGE");
@@ -177,6 +190,7 @@ static void handleButton(int b){
         if(numberBuffer[0] && v>=0){
           if(editField==0 && v>=profileFree){ profileTotal=v; profileSet=true; }
           else if(editField==1 && v<=profileTotal){ profileFree=v; profileSet=true; }
+          else if(editField==2 && v>0.0){ gameSizeGb=v; }
         }
         editing=false; return;
       }
@@ -188,7 +202,7 @@ static void handleButton(int b){
     return;
   }
   if(b==9){ changePage(1); return; }
-  if(b==0){ if(page==0 && focus==0) refreshStorage(); else if(page==1 && focus<2){ editField=focus; numberBuffer[0]=0; keyFocus=0; editing=true;} return; }
+  if(b==0){ if(page==0 && focus==0) refreshStorage(); else if(page==1 && focus<2){ editField=focus; numberBuffer[0]=0; keyFocus=0; editing=true;} else if(page==2 && focus==1){ editField=2; numberBuffer[0]=0; keyFocus=0; editing=true;} else if(page==2 && focus==0) refreshStorage(); return; }
   if(b==1){ if(page!=0) changePage(-1); return; }
   if(b==13){ focus=(focus+3)%4; return; }
   if(b==14){ focus=(focus+1)%4; return; }
