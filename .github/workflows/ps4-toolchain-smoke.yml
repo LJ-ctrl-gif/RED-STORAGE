@@ -1,28 +1,31 @@
-name: PS4 toolchain smoke test
+name: PS4 Toolchain Smoke Test
 
-'on':
+on:
   workflow_dispatch:
   push:
-    branches: [main, feature/ps4-sdl2-dashboard]
+    branches:
+      - main
+      - feature/ps4-sdl2-dashboard
     paths:
-      - ".github/workflows/ps4-toolchain-smoke.yml"
-      - "docs/PS4_BUILD_PLAN.md"
-      - "ps4/**"
+      - .github/workflows/ps4-toolchain-smoke.yml
+      - docs/PS4_BUILD_PLAN.md
+      - ps4/**
 
 permissions:
   contents: read
 
 jobs:
-  openorbis-hello-world:
+  ps4-build:
+    name: OpenOrbis build checks
     runs-on: ubuntu-22.04
-    env:
-      OO_PS4_TOOLCHAIN: ${{ runner.temp }}/openorbis
     steps:
-      - name: Check out RED//STORAGE
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install host build dependencies
+      - name: Install host dependencies
+        shell: bash
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install --yes build-essential curl file python3 zip wget gnupg lsb-release
           wget --quiet https://apt.llvm.org/llvm.sh
@@ -30,16 +33,15 @@ jobs:
           sudo ./llvm.sh 18
           sudo apt-get install --yes clang-18 lld-18 llvm-18
 
-      - name: Download and verify pinned OpenOrbis toolchain
+      - name: Download and verify OpenOrbis toolchain
         shell: bash
         run: |
           set -euo pipefail
           ARCHIVE="$RUNNER_TEMP/openorbis-toolchain.tar.gz"
           UNPACK="$RUNNER_TEMP/openorbis-unpack"
-          mkdir -p "$UNPACK" "$OO_PS4_TOOLCHAIN"
-          curl --fail --location --retry 3 \
-            "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" \
-            --output "$ARCHIVE"
+          OO_ROOT="$RUNNER_TEMP/openorbis"
+          mkdir -p "$UNPACK" "$OO_ROOT"
+          curl --fail --location --retry 3 "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz" --output "$ARCHIVE"
           echo "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526  $ARCHIVE" | sha256sum --check
           tar -xzf "$ARCHIVE" --directory "$UNPACK"
           TOOLCHAIN_ROOT="$(find "$UNPACK" -type f -path '*/samples/hello_world/Makefile' -print -quit | sed 's#/samples/hello_world/Makefile$##')"
@@ -47,61 +49,54 @@ jobs:
           test -x "$TOOLCHAIN_ROOT/bin/linux/create-fself"
           test -x "$TOOLCHAIN_ROOT/bin/linux/create-gp4"
           test -x "$TOOLCHAIN_ROOT/bin/linux/PkgTool.Core"
-          cp -a "$TOOLCHAIN_ROOT/." "$OO_PS4_TOOLCHAIN/"
-          echo "$OO_PS4_TOOLCHAIN/bin/linux" >> "$GITHUB_PATH"
-          echo "Using OpenOrbis toolchain root: $OO_PS4_TOOLCHAIN"
+          cp -a "$TOOLCHAIN_ROOT/." "$OO_ROOT/"
+          echo "$OO_ROOT/bin/linux" >> "$GITHUB_PATH"
+          echo "OO_ROOT=$OO_ROOT" >> "$GITHUB_ENV"
           clang-18 --version
           ld.lld-18 --version
 
-      - name: Build upstream Hello World sample and package
+      - name: Build upstream Hello World smoke-test PKG
         shell: bash
         run: |
           set -euo pipefail
-          SAMPLE_DIR="$OO_PS4_TOOLCHAIN/samples/hello_world"
+          SAMPLE_DIR="$OO_ROOT/samples/hello_world"
           make --directory "$SAMPLE_DIR" --jobs=2 CC=clang-18 CCX=clang++-18 LD=ld.lld-18
-          EBOOT="$(find "$SAMPLE_DIR" -type f -name 'eboot.bin' -print -quit)"
+          EBOOT="$(find "$SAMPLE_DIR" -type f -name eboot.bin -print -quit)"
           PKG="$(find "$SAMPLE_DIR" -type f -name '*.pkg' -print -quit)"
-          test -n "$EBOOT"
-          test -n "$PKG"
           test -s "$EBOOT"
           test -s "$PKG"
-          mkdir -p "$RUNNER_TEMP/red-storage-smoke-artifacts"
-          cp "$EBOOT" "$RUNNER_TEMP/red-storage-smoke-artifacts/eboot.bin"
-          cp "$PKG" "$RUNNER_TEMP/red-storage-smoke-artifacts/hello-world-smoke-test.pkg"
-          file "$RUNNER_TEMP/red-storage-smoke-artifacts/eboot.bin"
-          file "$RUNNER_TEMP/red-storage-smoke-artifacts/hello-world-smoke-test.pkg"
-          sha256sum "$RUNNER_TEMP/red-storage-smoke-artifacts/"*
+          mkdir -p "$RUNNER_TEMP/red-storage-artifacts"
+          cp "$EBOOT" "$RUNNER_TEMP/red-storage-artifacts/hello-world-eboot.bin"
+          cp "$PKG" "$RUNNER_TEMP/red-storage-artifacts/hello-world-smoke-test.pkg"
 
-      - name: Build RED//STORAGE SDL2 frontend and package
+      - name: Build RED STORAGE SDL2 frontend
         shell: bash
         run: |
           set -euo pipefail
-          SAMPLE_DIR="$OO_PS4_TOOLCHAIN/samples/SDL2"
+          SAMPLE_DIR="$OO_ROOT/samples/SDL2"
           BUILD_DIR="$RUNNER_TEMP/redstorage-ps4"
-          cp -a "$SAMPLE_DIR" "$BUILD_DIR"
-          mv "$BUILD_DIR/SDL2" "$BUILD_DIR/redstorage-ps4"
-          find "$BUILD_DIR/redstorage-ps4" -maxdepth 1 -type f -name '*.cpp' ! -name 'main.cpp' -delete
-          find "$BUILD_DIR/redstorage-ps4" -maxdepth 1 -type f -name '*.c' -delete
-          cp "$GITHUB_WORKSPACE/ps4/REDSTORAGE/main.cpp" "$BUILD_DIR/redstorage-ps4/main.cpp"
-          make --directory "$BUILD_DIR" --jobs=2 \
-            CC=clang-18 CCX=clang++-18 LD=ld.lld-18 \
-            TITLE="RED STORAGE" VERSION="0.1.0" TITLE_ID="RDSA00001" \
-            CONTENT_ID="IV0000-RDSA00001_00-REDSTORAGE000000"
+          mkdir -p "$BUILD_DIR"
+          cp -a "$SAMPLE_DIR/." "$BUILD_DIR/"
+          if [ -d "$BUILD_DIR/SDL2" ]; then
+            mv "$BUILD_DIR/SDL2" "$BUILD_DIR/redstorage-ps4"
+          fi
+          find "$BUILD_DIR" -maxdepth 2 -type f -name '*.cpp' ! -path '*/main.cpp' -delete
+          find "$BUILD_DIR" -maxdepth 2 -type f -name '*.c' -delete
+          TARGET_DIR="$BUILD_DIR/redstorage-ps4"
+          if [ ! -d "$TARGET_DIR" ]; then TARGET_DIR="$BUILD_DIR"; fi
+          cp "$GITHUB_WORKSPACE/ps4/REDSTORAGE/main.cpp" "$TARGET_DIR/main.cpp"
+          make --directory "$BUILD_DIR" --jobs=2 CC=clang-18 CCX=clang++-18 LD=ld.lld-18 TITLE="RED STORAGE" VERSION="0.1.0" TITLE_ID="RDSA00001" CONTENT_ID="IV0000-RDSA00001_00-REDSTORAGE000000"
           EBOOT="$BUILD_DIR/eboot.bin"
-          PKG="$(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.pkg' -print -quit)"
+          PKG="$(find "$BUILD_DIR" -maxdepth 2 -type f -name '*.pkg' -print -quit)"
           test -s "$EBOOT"
-          test -n "$PKG"
           test -s "$PKG"
-          cp "$EBOOT" "$RUNNER_TEMP/red-storage-smoke-artifacts/redstorage-eboot.bin"
-          cp "$PKG" "$RUNNER_TEMP/red-storage-smoke-artifacts/red-storage-ps4.pkg"
-          file "$RUNNER_TEMP/red-storage-smoke-artifacts/redstorage-eboot.bin"
-          file "$RUNNER_TEMP/red-storage-smoke-artifacts/red-storage-ps4.pkg"
-          sha256sum "$RUNNER_TEMP/red-storage-smoke-artifacts/red-storage-ps4.pkg"
+          cp "$EBOOT" "$RUNNER_TEMP/red-storage-artifacts/redstorage-eboot.bin"
+          cp "$PKG" "$RUNNER_TEMP/red-storage-artifacts/red-storage-ps4.pkg"
 
-      - name: Upload toolchain smoke-test outputs
+      - name: Upload build candidates
         uses: actions/upload-artifact@v4
         with:
           name: red-storage-ps4-build-candidates
-          path: ${{ runner.temp }}/red-storage-smoke-artifacts/*
+          path: ${{ runner.temp }}/red-storage-artifacts/*
           if-no-files-found: error
           retention-days: 7
