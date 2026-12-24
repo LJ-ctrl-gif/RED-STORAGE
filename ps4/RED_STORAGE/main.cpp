@@ -264,7 +264,7 @@ void draw_profile() {
     draw_text(120, 610, "LEFT / RIGHT CHOOSE FIELD", kWhite, 3);
     draw_text(120, 666, "UP / DOWN CHANGE BY 0.1 TB", kWhite, 3);
     draw_text(120, 722, "CROSS SAVE FOR THIS SESSION", kWhite, 3);
-    draw_text(120, 778, profileSavedThisSession ? "PROFILE ACTIVE IN MEMORY" : "NOT SAVED YET", kMuted, 3);
+    draw_text(120, 778, profileSavedThisSession ? "PROFILE SAVED" : "CHANGES NOT SAVED", profileSavedThisSession ? kGreen : kMuted, 3);
     draw_text(120, 842, profilePersistenceReady ? "PROFILE FILE: APP PREFERENCE DIRECTORY" : "PROFILE STORAGE UNAVAILABLE - SESSION ONLY", profilePersistenceReady ? kGreen : kRed, 2);
 }
 
@@ -327,7 +327,7 @@ void navigate(int button) {
         if (button == 13 || button == 14) {
             long double& value = profileField == 0 ? profileTotalTb : profileFreeTb;
             value += button == 13 ? 0.1L : -0.1L;
-            if (value < 0.0L) value = 0.0L;
+            if (value < 0.0L) value = 0.0L;\n            if (value > 1000.0L) value = 1000.0L;
             if (profileFreeTb > profileTotalTb) {
                 if (profileField == 0) profileFreeTb = profileTotalTb;
                 else profileTotalTb = profileFreeTb;
