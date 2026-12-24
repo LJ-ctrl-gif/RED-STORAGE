@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <string>
 
 namespace {
@@ -36,6 +37,8 @@ int profileField = 0;
 long double profileTotalTb = 1.0L;
 long double profileFreeTb = 0.5L;
 bool profileSavedThisSession = false;
+bool profilePersistenceReady = false;
+std::string profileFilePath;
 long double gameSizeGb = 50.0L;
 int gameCount = 1;
 bool estimateReady = false;
@@ -152,6 +155,42 @@ std::string fixed_value(long double value, int decimals = 2) {
     return buffer;
 }
 
+
+bool load_profile() {
+    char* base = SDL_GetPrefPath("LJ-ctrl-gif", "RED-STORAGE");
+    if (!base) return false;
+    profileFilePath = std::string(base) + "profile.ini";
+    SDL_free(base);
+    std::ifstream input(profileFilePath.c_str());
+    if (!input) return true; // First launch: defaults are valid.
+    long double total = 1.0L, free = 0.5L;
+    if (!(input >> total >> free) || total <= 0.0L || free < 0.0L ||
+        free > total || total > 1000.0L) return false;
+    profileTotalTb = total;
+    profileFreeTb = free;
+    return true;
+}
+
+bool save_profile() {
+    if (profileFilePath.empty() || profileTotalTb <= 0.0L ||
+        profileFreeTb < 0.0L || profileFreeTb > profileTotalTb ||
+        profileTotalTb > 1000.0L) return false;
+    const std::string temporary = profileFilePath + ".tmp";
+    {
+        std::ofstream output(temporary.c_str(), std::ios::trunc);
+        if (!output) return false;
+        output.precision(12);
+        output << profileTotalTb << " " << profileFreeTb << "\\n";
+        if (!output.good()) return false;
+    }
+    std::remove(profileFilePath.c_str());
+    if (std::rename(temporary.c_str(), profileFilePath.c_str()) != 0) {
+        std::remove(temporary.c_str());
+        return false;
+    }
+    return true;
+}
+
 StorageReading read_storage() {
     const char* candidates[] = {"/user", "/data", "/"};
     for (const char* path : candidates) {
@@ -227,7 +266,7 @@ void draw_profile() {
     draw_text(120, 666, "UP / DOWN CHANGE BY 0.1 TB", kWhite, 3);
     draw_text(120, 722, "CROSS SAVE FOR THIS SESSION", kWhite, 3);
     draw_text(120, 778, profileSavedThisSession ? "PROFILE ACTIVE IN MEMORY" : "NOT SAVED YET", kMuted, 3);
-    draw_text(120, 842, "SESSION ONLY - PERSISTENT PS4 SAVE PATH NOT VERIFIED", kMuted, 2);
+    draw_text(120, 842, profilePersistenceReady ? "PROFILE FILE: APP PREFERENCE DIRECTORY" : "PROFILE STORAGE UNAVAILABLE - SESSION ONLY", profilePersistenceReady ? kGreen : kRed, 2);
 }
 
 void draw_calculator() {
@@ -295,7 +334,7 @@ void navigate(int button) {
             }
             profileSavedThisSession = false;
         }
-        if (button == 0) profileSavedThisSession = true;
+        if (button == 0) profileSavedThisSession = save_profile();
     } else if (screen == Screen::Calculator) {
         if (button == 13) gameSizeGb += 5.0L;
         if (button == 14 && gameSizeGb > 5.0L) gameSizeGb -= 5.0L;
