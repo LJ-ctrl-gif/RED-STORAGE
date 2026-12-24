@@ -180,7 +180,7 @@ bool save_profile() {
         std::ofstream output(temporary.c_str(), std::ios::trunc);
         if (!output) return false;
         output.precision(12);
-        output << profileTotalTb << " " << profileFreeTb << "\\n";
+        output << profileTotalTb << " " << profileFreeTb << "\n";
         if (!output.good()) return false;
     }
     if (std::rename(temporary.c_str(), profileFilePath.c_str()) != 0) {
