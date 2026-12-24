@@ -39,6 +39,7 @@ bool profileSavedThisSession = false;
 long double gameSizeGb = 50.0L;
 int gameCount = 1;
 bool estimateReady = false;
+bool running = true;
 long double estimatedTb = 0.0L;
 StorageReading storage;
 SDL_Window* window = nullptr;
@@ -269,7 +270,7 @@ void render() {
 }
 
 void navigate(int button) {
-    if (button == 9) { screen = Screen::Dashboard; return; }
+    if (button == 9) { running = false; return; }
     if (screen == Screen::Dashboard) {
         if (button == 15) menuIndex = (menuIndex + 3) % 4;
         if (button == 16) menuIndex = (menuIndex + 1) % 4;
@@ -310,7 +311,7 @@ void navigate(int button) {
 void handle_events() {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
-        if (event.type == SDL_QUIT) continue;
+        if (event.type == SDL_QUIT) { running = false; continue; }
         if (event.type == SDL_JOYBUTTONDOWN) navigate(static_cast<int>(event.jbutton.button));
     }
 }
@@ -328,7 +329,7 @@ int main(int, char**) {
     if (SDL_NumJoysticks() > 0) controller = SDL_JoystickOpen(0);
     storage = read_storage();
 
-    while (true) {
+    while (running) {
         handle_events();
         set_color(kBlack);
         SDL_RenderClear(renderer);
