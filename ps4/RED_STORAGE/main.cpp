@@ -183,7 +183,6 @@ bool save_profile() {
         output << profileTotalTb << " " << profileFreeTb << "\\n";
         if (!output.good()) return false;
     }
-    std::remove(profileFilePath.c_str());
     if (std::rename(temporary.c_str(), profileFilePath.c_str()) != 0) {
         std::remove(temporary.c_str());
         return false;
@@ -305,6 +304,7 @@ void render() {
         case Screen::Calculator: draw_calculator(); break;
         case Screen::About: draw_about(); break;
     }
+    SDL_RenderPresent(renderer);
     SDL_UpdateWindowSurface(window);
 }
 
