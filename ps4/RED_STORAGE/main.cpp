@@ -327,7 +327,8 @@ void navigate(int button) {
         if (button == 13 || button == 14) {
             long double& value = profileField == 0 ? profileTotalTb : profileFreeTb;
             value += button == 13 ? 0.1L : -0.1L;
-            if (value < 0.0L) value = 0.0L;\n            if (value > 1000.0L) value = 1000.0L;
+            if (value < 0.0L) value = 0.0L;
+            if (value > 1000.0L) value = 1000.0L;
             if (profileFreeTb > profileTotalTb) {
                 if (profileField == 0) profileFreeTb = profileTotalTb;
                 else profileTotalTb = profileFreeTb;
